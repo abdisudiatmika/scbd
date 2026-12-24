@@ -1,6 +1,6 @@
 :root {
-  --daun: #1d5636; --daun-tua: #133d26; --daun-muda: #e1eee0; --sambal: #b8321c; --sambal-muda: #fae6e1; --kunyit-muda: #fbeecb;
-  --tinta: #17241c; --redup: #56665c; --dasar: #f1f4ee; --kertas: #fff; --garis: #d9e0d9; --r: 8px;
+  --daun: #2e7d32; --daun-tua: #1b5e20; --daun-muda: #d9ebda; --sambal: #b8321c; --sambal-muda: #fae6e1; --kunyit-muda: #fbeecb;
+  --tinta: #17241c; --redup: #56665c; --dasar: #f4f5f5; --kertas: #fff; --garis: #d9e0d9; --r: 10px;
 }
 * { box-sizing: border-box; margin: 0; }
 body { font: 15px/1.45 system-ui, sans-serif; color: var(--tinta); background: var(--dasar); }
@@ -34,19 +34,18 @@ input[type="checkbox"] { width: 20px; height: 20px; min-height: 0; accent-color:
 .kosong { color: var(--redup); padding: 14px 0; }
 .merah { color: var(--sambal); }
 
-.depan { min-height: 100vh; display: grid; place-items: center; padding: 20px; background: var(--daun); }
+.depan { min-height: 100vh; display: grid; place-items: center; padding: 20px; background: #dfe8e4; }
 .depan form { width: 100%; max-width: 400px; background: var(--kertas); border-radius: 16px; padding: 28px; }
 .depan p { margin-top: 6px; color: var(--redup); }
 .depan .galat { color: var(--sambal); margin: 12px 0; }
 .depan .tb { width: 100%; min-height: 48px; }
 
 .kerangka { display: grid; grid-template-columns: 196px minmax(0, 1fr); min-height: 100vh; }
-aside { background: var(--daun); padding: 18px 12px; display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; }
-aside a { display: block; padding: 11px 14px; border-radius: var(--r); color: #dcebdf; text-decoration: none; font-weight: 600; }
-aside a:hover { background: var(--daun-tua); }
-aside a[aria-current] { background: var(--kertas); color: var(--daun-tua); }
-.akun { margin-top: auto; color: #fff; display: flex; align-items: center; justify-content: space-between; padding-left: 14px; overflow-wrap: anywhere; }
-.akun .tb { color: #dcebdf; }
+aside { background: var(--kertas); padding: 18px 12px; display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; }
+aside a { display: block; padding: 11px 14px; border-radius: 22px; color: var(--tinta); text-decoration: none; font-weight: 600; }
+aside a:hover { background: var(--dasar); }
+aside a[aria-current] { background: var(--daun); color: #fff; }
+.akun { margin-top: auto; font-weight: 600; display: flex; align-items: center; justify-content: space-between; padding-left: 14px; overflow-wrap: anywhere; }
 .halaman { max-width: 1180px; padding: 28px 32px 48px; }
 .judul { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .judul h1 { margin-right: auto; }
@@ -85,7 +84,7 @@ tr.ketuk:hover td { background: #f7f9f6; }
 .grafik { display: flex; height: 190px; margin: 6px 0 14px; border-bottom: 0; }
 .kolom { flex: 1; min-width: 0; position: relative; display: flex; flex-direction: column; }
 .ruang { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; border-bottom: 1px solid #a9b7ac; }
-.batang { width: calc(100% - 2px); max-width: 24px; background: #2f7d50; border-radius: 4px 4px 0 0; }
+.batang { width: calc(100% - 2px); max-width: 24px; background: var(--daun); border-radius: 4px 4px 0 0; }
 .kolom:hover .batang, .kolom:focus-visible .batang { background: var(--daun-tua); }
 .puncak { font-size: 12px; font-weight: 600; margin-bottom: 4px; white-space: nowrap; }
 .sumbu { text-align: center; font-size: 12px; color: var(--redup); padding-top: 5px; }

@@ -1,10 +1,11 @@
 import { h, jamWita, rp, tanggalWita } from './alat.js';
+import { ikon, ikonKategori } from './ikon.js';
 import * as inti from './inti.js';
 import { keEscPos, susunStruk } from './struk.js';
 
 const { data } = inti;
 const akar = document.getElementById('layar');
-const st = { kasir: null, tab: 'jual', kategori: '', cari: '', modeHabis: false, panelBuka: false };
+const st = { kasir: null, tab: 'jual', kategori: '', cari: '', modeHabis: false, panelBuka: false, cara: 'tunai' };
 
 // ---------- Alat tampilan ----------
 function ganti(el, anak) {
@@ -175,28 +176,56 @@ function keluar() {
 }
 
 // ---------- Jual ----------
+const kategoriMenu = (m) => (data.katalog.kategori.find((x) => x.id === m.kategori_id) || {}).nama;
+const tersimpan = () => Array.from(data.transaksi.values()).filter((t) => t.status === 'tersimpan').sort((a, b) => (a.waktu < b.waktu ? -1 : 1));
+
+/** Foto menu, dengan ikon di belakangnya kalau foto tidak ada atau belum terunduh. */
+function fotoMenu(m) {
+  return h('span', { class: 'foto' }, ikonKategori(m && kategoriMenu(m)),
+    m && m.ada_foto && h('img', { src: `${data.perangkat.server}/api/foto/${m.id}?v=${m.foto_versi}`, alt: '', loading: 'lazy', onerror: (e) => e.target.remove() }));
+}
+
+function kartuMenu(m) {
+  const item = data.draf.item.filter((i) => i.menu_id === m.id);
+  const n = item.reduce((x, i) => x + i.jumlah, 0);
+  const geser = (d) => () => {
+    item[0].jumlah += d;
+    if (!item[0].jumlah) data.draf.item.splice(data.draf.item.indexOf(item[0]), 1);
+    inti.simpanDraf();
+    gambar();
+  };
+  const mati = !m.tersedia && !st.modeHabis;
+  let kaki;
+  if (st.modeHabis) kaki = tombol(m.tersedia ? 'Tandai habis' : 'Tersedia lagi', () => ketukMenu(m), m.tersedia ? 'lembut bahaya' : 'lembut');
+  else if (mati) kaki = tombol('Habis', null, 'lembut', { disabled: true });
+  else if (n && item.length === 1 && !m.pilihan.length) {
+    kaki = h('div', { class: 'langkah' }, tombol('\u2212', geser(-1), '', { 'aria-label': `Kurangi ${m.nama}` }), h('output', null, n), tombol('+', geser(1), '', { 'aria-label': `Tambah ${m.nama}` }));
+  } else kaki = tombol(n ? 'Tambah lagi' : 'Tambah', () => ketukMenu(m), 'lembut');
+  return h('article', { class: `menu${m.tersedia ? '' : ' habis'}${n ? ' dipilih' : ''}` },
+    h('button', { type: 'button', class: 'muka', disabled: mati, onclick: () => ketukMenu(m) }, fotoMenu(m), h('span', { class: 'nama' }, m.nama), h('span', { class: 'harga' }, rp(m.harga))),
+    n > 0 && h('span', { class: 'lencana' }, n), kaki);
+}
+
 function layarJual() {
   const k = data.katalog;
   const cari = st.cari.toLowerCase();
-  const terpakai = new Set(k.menu.map((m) => m.kategori_id));
+  const jumlahKategori = (id) => k.menu.filter((m) => !id || m.kategori_id === id).length;
   const daftar = k.menu.filter((m) => (cari ? m.nama.toLowerCase().includes(cari) : !st.kategori || m.kategori_id === st.kategori));
-  const jumlahDi = (id) => data.draf.item.reduce((n, i) => n + (i.menu_id === id ? i.jumlah : 0), 0);
-  const kisi = h('div', { class: 'kisi', 'data-gulir': 'kisi' }, daftar.map((m) => {
-    const n = jumlahDi(m.id);
-    return h('button', { type: 'button', class: `menu${m.tersedia ? '' : ' habis'}${n ? ' dipilih' : ''}`, disabled: !m.tersedia && !st.modeHabis, onclick: () => ketukMenu(m) },
-      m.ada_foto && h('img', { src: `${data.perangkat.server}/api/foto/${m.id}?v=${m.foto_versi}`, alt: '', loading: 'lazy', onerror: (e) => e.target.remove() }),
-      h('span', { class: 'nama' }, m.nama), h('span', { class: 'harga' }, m.tersedia ? rp(m.harga) : 'Habis'), n > 0 && h('span', { class: 'lencana' }, n));
-  }), !daftar.length && h('p', { class: 'kosong' }, k.menu.length ? 'Tidak ada menu yang cocok.' : 'Belum ada menu. Tambahkan di portal admin.'));
+  const belum = tersimpan();
+  const kisi = h('div', { class: 'kisi', 'data-gulir': 'kisi' }, daftar.map(kartuMenu),
+    !daftar.length && h('p', { class: 'kosong' }, k.menu.length ? 'Tidak ada menu yang cocok.' : 'Belum ada menu. Tambahkan di portal admin.'));
 
   return h('div', { class: 'jual' + (st.panelBuka ? ' panel-buka' : '') },
     h('section', { class: 'pilih' },
       h('div', { class: 'atas' },
-        h('input', { type: 'search', placeholder: 'Cari menu', 'aria-label': 'Cari menu', value: st.cari, 'data-fokus': 'cari', oninput: (e) => { st.cari = e.target.value; gambar(); } }),
-        tombol(st.modeHabis ? 'Selesai' : 'Tandai habis', () => { st.modeHabis = !st.modeHabis; gambar(); }, st.modeHabis ? 'utama' : '')),
+        h('div', { class: 'cari' }, ikon('cari'), h('input', { type: 'search', placeholder: 'Cari menu', 'aria-label': 'Cari menu', value: st.cari, 'data-fokus': 'cari', oninput: (e) => { st.cari = e.target.value; gambar(); } })),
+        tombol(st.modeHabis ? 'Selesai' : 'Menu habis', () => { st.modeHabis = !st.modeHabis; gambar(); }, st.modeHabis ? 'utama' : '')),
       st.modeHabis ? h('p', { class: 'petunjuk' }, 'Ketuk menu untuk menandainya habis atau tersedia lagi.')
-        : h('nav', { class: 'kategori', 'aria-label': 'Kategori', 'data-gulir': 'kategori' }, [{ id: '', nama: 'Semua' }].concat(k.kategori.filter((x) => terpakai.has(x.id)))
-          .map((x) => tombol(x.nama, () => { st.kategori = x.id; st.cari = ''; gambar(); }, '', { 'aria-pressed': String(!cari && st.kategori === x.id) }))),
-      kisi),
+        : h('nav', { class: 'kategori', 'aria-label': 'Kategori', 'data-gulir': 'kategori' }, [{ id: '', nama: 'Semua' }].concat(k.kategori.filter((x) => jumlahKategori(x.id)))
+          .map((x) => tombol([x.id ? ikonKategori(x.nama) : ikon('menu'), h('b', null, x.nama), h('small', null, `${jumlahKategori(x.id)} menu`)], () => { st.kategori = x.id; st.cari = ''; gambar(); }, '', { 'aria-pressed': String(!cari && st.kategori === x.id) }))),
+      kisi,
+      belum.length > 0 && h('div', { class: 'antre', 'aria-label': 'Pesanan belum bayar', 'data-gulir': 'antre' }, belum.map((t) => h('button', { type: 'button', onclick: () => bukaTersimpan(t, false) },
+        h('span', { class: 'bulat' }, t.jenis === 'bungkus' ? 'B' : (t.meja || 'M').slice(0, 3)), h('span', null, h('b', null, kepalaTx(t)), h('small', null, `${t.item.reduce((n, i) => n + i.jumlah, 0)} item, ${rp(t.total)}`)))))),
     panelPesanan(),
     h('button', { type: 'button', class: 'bilah', onclick: () => { st.panelBuka = true; gambar(); } }, h('span', null, `${data.draf.item.reduce((n, i) => n + i.jumlah, 0)} item`), h('b', null, rp(inti.totalItem(data.draf.item))), h('span', null, 'Lihat pesanan')));
 }
@@ -269,26 +298,30 @@ function panelPesanan() {
   const total = inti.totalItem(d.item);
   const lama = d.tx_id && data.transaksi.get(d.tx_id);
   const jenis = (v, teks) => tombol(teks, () => { d.jenis = v; inti.simpanDraf(); gambar(); }, '', { 'aria-pressed': String(d.jenis === v) });
+  const cara = (v, teks) => h('button', { type: 'button', 'aria-pressed': String(st.cara === v), onclick: () => { st.cara = v; gambar(); } }, h('span', null, ikon(v)), teks);
   return h('section', { class: 'pesanan', 'aria-label': 'Pesanan' },
-    h('header', null, h('h2', null, lama ? lama.nomor : 'Pesanan baru'),
-      tombol('Kembali ke menu', () => { st.panelBuka = false; gambar(); }, 'polos tutup-panel'),
+    h('header', null, h('div', null, h('h2', null, lama ? kepalaTx({ jenis: d.jenis, meja: d.meja }) : 'Pesanan baru'), h('small', null, lama ? lama.nomor : `Kasir ${st.kasir.nama}`)),
+      tombol('Kembali', () => { st.panelBuka = false; gambar(); }, 'polos tutup-panel'),
       d.item.length > 0 && tombol(lama ? 'Lepas' : 'Kosongkan', () => {
         const buang = () => { data.draf = inti.drafKosong(); inti.simpanDraf(); gambar(); };
         if (lama) return buang();
         const x = dialog('Kosongkan pesanan?', [h('p', null, 'Semua item di pesanan ini akan dihapus.'), tombol('Kosongkan', () => { x.close(); buang(); }, 'bahaya')], { kelas: 'sempit' });
         return x;
       }, 'polos')),
-    h('div', { class: 'jenis' }, jenis('makan', 'Makan di tempat'), jenis('bungkus', 'Bungkus'),
-      d.jenis === 'makan' && h('input', { value: d.meja, placeholder: 'Meja', 'aria-label': 'Nomor meja', maxlength: 20, 'data-fokus': 'meja', oninput: (e) => { d.meja = e.target.value.trim(); inti.simpanDraf(); } })),
+    h('div', { class: 'jenis' }, h('div', { class: 'ruas' }, jenis('makan', 'Makan di tempat'), jenis('bungkus', 'Bungkus')),
+      d.jenis === 'makan' && h('input', { value: d.meja, placeholder: 'Nomor meja', 'aria-label': 'Nomor meja', maxlength: 20, 'data-fokus': 'meja', oninput: (e) => { d.meja = e.target.value.trim(); inti.simpanDraf(); } })),
     h('ul', { 'data-gulir': 'item' }, d.item.map((i) => h('li', null, h('button', { type: 'button', onclick: () => ubahItem(i) },
-      h('span', { class: 'n' }, i.jumlah), h('span', { class: 'isi-item' }, h('b', null, i.nama), i.pilihan.length > 0 && h('small', null, i.pilihan.join(', ')), i.catatan && h('small', { class: 'catatan' }, i.catatan)), h('span', { class: 'harga' }, rp(i.harga * i.jumlah))))),
+      fotoMenu(data.katalog.menu.find((m) => m.id === i.menu_id)),
+      h('span', { class: 'isi-item' }, h('b', null, i.nama), i.pilihan.length > 0 && h('small', null, i.pilihan.join(', ')), i.catatan && h('small', { class: 'catatan' }, i.catatan),
+        h('span', { class: 'hitung' }, h('span', null, h('em', null, rp(i.harga)), ` x${i.jumlah}`), h('b', { class: 'harga' }, rp(i.harga * i.jumlah))))))),
       !d.item.length && h('li', { class: 'kosong' }, 'Ketuk menu untuk mulai mencatat pesanan.')),
     h('footer', null, h('div', { class: 'total' }, h('span', null, 'Total'), h('b', null, rp(total))),
+      h('div', { class: 'cara' }, cara('tunai', 'Tunai'), cara('qris', 'QRIS')),
       h('div', { class: 'dua' },
         tombol('Bayar nanti', () => coba(() => {
           const t = inti.simpanPesanan(st.kasir, inti.shiftAktif(), null);
           st.panelBuka = false;
-          kabar(`${t.nomor} disimpan. Buka Belum bayar untuk melunasi.`);
+          kabar(`${t.nomor} disimpan sebagai belum bayar.`);
         }), 'besar', { disabled: !d.item.length }),
         tombol('Bayar', bayar, 'utama besar', { disabled: !d.item.length }))));
 }
@@ -309,7 +342,8 @@ function uangCepat(total) {
 
 function bayar() {
   const total = inti.totalItem(data.draf.item);
-  let cara = 'tunai';
+  let cara = st.cara;
+  st.cara = 'tunai';
   let uang = 0;
   const kembali = h('p', { class: 'kembali' });
   const tb = tombol('', () => {
@@ -344,7 +378,7 @@ function bayar() {
     segarkan();
   }, '', { 'aria-pressed': String(v === 'tunai') });
   const tabs = [tab('tunai', 'Tunai'), tab('qris', 'QRIS')];
-  segarkan();
+  tabs[cara === 'qris' ? 1 : 0].click();
   const d = dialog(`Bayar ${rp(total)}`, h('div', { class: 'bayar' }, h('div', null, h('div', { class: 'opsi rata' }, tabs), cepat, qris, kembali, tb), isian.el), { kelas: 'luas' });
 }
 
@@ -370,7 +404,7 @@ function selesaiBayar(t) {
 // ---------- Belum bayar dan riwayat ----------
 const kepalaTx = (t) => `${t.jenis === 'makan' ? (t.meja ? `Meja ${t.meja}` : 'Makan di tempat') : 'Bungkus'}`;
 function layarTersimpan() {
-  const daftar = Array.from(data.transaksi.values()).filter((t) => t.status === 'tersimpan').sort((a, b) => (a.waktu < b.waktu ? -1 : 1));
+  const daftar = tersimpan();
   return h('section', { class: 'halaman', 'data-gulir': 'hal' }, h('h1', null, 'Belum bayar'),
     !daftar.length && h('p', { class: 'kosong' }, 'Tidak ada pesanan yang menunggu pembayaran.'),
     h('div', { class: 'kartu-kisi' }, daftar.map((t) => h('article', { class: 'kartu' },
@@ -455,7 +489,7 @@ function batalLunas(t) {
 function layarShift() {
   const s = inti.shiftAktif();
   const n = inti.hitungShift(s);
-  const belumBayar = Array.from(data.transaksi.values()).filter((t) => t.status === 'tersimpan').length;
+  const belumBayar = tersimpan().length;
   const baris = (a, b, kelas) => h('div', { class: kelas || '' }, h('dt', null, a), h('dd', null, b));
   return h('section', { class: 'halaman', 'data-gulir': 'hal' }, h('h1', null, `Shift ${namaPengguna(s.kasir_id)}`),
     h('p', null, `Dibuka ${tanggalWita(s.buka)} pukul ${jamWita(s.buka)}.`),
@@ -510,16 +544,18 @@ function pilihPrinter() {
 }
 
 // ---------- Kerangka ----------
-const TAB = [['jual', 'Jual', layarJual], ['tersimpan', 'Belum bayar', layarTersimpan], ['riwayat', 'Riwayat', layarRiwayat], ['shift', 'Shift', layarShift], ['lainnya', 'Lainnya', layarLainnya]];
+const TAB = [['jual', 'Menu', layarJual, 'menu'], ['tersimpan', 'Belum bayar', layarTersimpan, 'nota'], ['riwayat', 'Riwayat', layarRiwayat, 'riwayat'], ['shift', 'Shift', layarShift, 'laci'], ['lainnya', 'Lainnya', layarLainnya, 'lainnya']];
 
 function susun() {
   if (!data.perangkat || !data.katalog || (data.dicabut && !st.lewatiCabut)) return layarPasang();
   if (!st.kasir) return layarMasuk();
   const s = inti.shiftAktif();
   if (!s || (s.kasir_id !== st.kasir.id && st.kasir.peran !== 'admin')) return layarBukaShift();
-  const belum = Array.from(data.transaksi.values()).filter((t) => t.status === 'tersimpan').length;
+  const belum = tersimpan().length;
   return h('div', { class: 'kerangka' },
-    h('nav', { class: 'rel', 'aria-label': 'Menu utama' }, TAB.map(([id, nama]) => tombol([nama, id === 'tersimpan' && belum > 0 && h('span', { class: 'lencana' }, belum)], () => { st.tab = id; st.panelBuka = false; st.modeHabis = false; gambar(); }, '', { 'aria-current': st.tab === id ? 'page' : null })), tandaJaringan()),
+    h('nav', { class: 'rel', 'aria-label': 'Menu utama' }, h('p', { class: 'merek' }, h('span', { class: 'bulat' }, ikon('makanan')), h('b', null, data.katalog.pengaturan.nama_warung)),
+      TAB.map(([id, nama, , gbr]) => tombol([ikon(gbr), h('span', null, nama), id === 'tersimpan' && belum > 0 && h('span', { class: 'lencana' }, belum)], () => { st.tab = id; st.panelBuka = false; st.modeHabis = false; gambar(); }, '', { 'aria-current': st.tab === id ? 'page' : null })),
+      h('div', { class: 'bawah' }, tandaJaringan(), h('button', { type: 'button', class: 'orang-aktif', 'aria-label': `Kunci layar ${st.kasir.nama}`, onclick: keluar }, h('span', { class: 'bulat' }, st.kasir.nama.slice(0, 2).toUpperCase()), h('span', null, st.kasir.nama), ikon('kunci')))),
     h('main', null, TAB.find((x) => x[0] === st.tab)[2]()));
 }
 

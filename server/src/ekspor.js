@@ -54,7 +54,7 @@ export function keXlsx(warung, isi) {
       [{ value: `${warung.nama_warung} - ${isi.judul}`, fontWeight: 'bold', fontSize: 13 }],
       [{ value: isi.periode }],
       [],
-      b.kolom.map(([nama, jenis]) => ({ value: nama, fontWeight: 'bold', backgroundColor: '#E3EFE4', align: jenis === 'teks' ? 'left' : 'right' })),
+      b.kolom.map(([nama, jenis]) => ({ value: nama, fontWeight: 'bold', backgroundColor: '#DDEEDD', align: jenis === 'teks' ? 'left' : 'right' })),
       ...b.baris.map((r) => r.map((v, i) => {
         if (v === null || v === undefined) return null;
         const jenis = b.kolom[i][1];
@@ -73,7 +73,7 @@ export function kePdf(warung, isi) {
     const kiri = 40;
     const lebar = doc.page.width - 80;
     const bawah = doc.page.height - 60;
-    doc.font('Helvetica-Bold').fontSize(17).fillColor('#1D5636').text(warung.nama_warung);
+    doc.font('Helvetica-Bold').fontSize(17).fillColor('#1B5E20').text(warung.nama_warung);
     if (warung.alamat) doc.font('Helvetica').fontSize(9).fillColor('#5B6B61').text(warung.alamat);
     doc.moveDown(0.6).font('Helvetica-Bold').fontSize(13).fillColor('#17241C').text(isi.judul);
     doc.font('Helvetica').fontSize(10).text(isi.periode);
@@ -93,7 +93,7 @@ export function kePdf(warung, isi) {
           if (!tebal) baris(b.kolom.map((k) => k[0]), true);
         }
         const y = doc.y;
-        if (tebal) doc.rect(kiri, y, lebar, tinggi).fill('#E3EFE4');
+        if (tebal) doc.rect(kiri, y, lebar, tinggi).fill('#DDEEDD');
         doc.font(tebal ? 'Helvetica-Bold' : 'Helvetica').fillColor('#17241C');
         let x = kiri;
         teks.forEach((t, i) => {
@@ -105,7 +105,7 @@ export function kePdf(warung, isi) {
         doc.y = y + tinggi;
       };
       if (doc.y + 70 > bawah) doc.addPage();
-      doc.moveDown(1.2).font('Helvetica-Bold').fontSize(11).fillColor('#1D5636').text(b.judul, kiri);
+      doc.moveDown(1.2).font('Helvetica-Bold').fontSize(11).fillColor('#1B5E20').text(b.judul, kiri);
       doc.moveDown(0.3);
       baris(b.kolom.map((k) => k[0]), true);
       if (b.baris.length) b.baris.forEach((r) => baris(r, false));
