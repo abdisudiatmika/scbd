@@ -150,6 +150,38 @@ export default async function rutePortal(app, { db, kukiAman }) {
       return { ok: true };
     });
 
+    // Promo
+    app.get('/promo', async () => (await db.query(
+      `SELECT p.id, p.kode, p.jenis, p.nilai, p.maks_potongan, p.min_belanja, p.mulai, p.sampai, p.aktif,
+         CASE WHEN NOT p.aktif THEN 'nonaktif' WHEN p.sampai < hari_usaha(now()) THEN 'berakhir' WHEN p.mulai > hari_usaha(now()) THEN 'menunggu' ELSE 'berlaku' END AS status,
+         count(t.id)::int AS dipakai, coalesce(sum(t.potongan), 0)::int AS potongan
+       FROM promo p LEFT JOIN transaksi t ON t.promo_id = p.id AND t.status = 'lunas'
+       GROUP BY p.id ORDER BY p.aktif DESC, p.dibuat DESC`)).rows);
+    async function simpanPromo(req, id) {
+      const b = req.body || {};
+      const kode = cek.teks(b.kode, 'Kode promo', { maks: 20 }).toUpperCase();
+      if (!/^[A-Z0-9]{3,20}$/.test(kode)) throw new Galat(400, 'Kode promo harus 3 sampai 20 huruf atau angka, tanpa spasi.');
+      const jenis = cek.pilih(b.jenis, ['persen', 'rupiah'], 'Jenis potongan');
+      const nilai = cek.bulat(b.nilai, 'Besar potongan', { min: 1, maks: 10_000_000 });
+      if (jenis === 'persen' && nilai > 100) throw new Galat(400, 'Potongan persen paling besar 100.');
+      const maks = jenis === 'persen' && b.maks_potongan != null ? cek.bulat(b.maks_potongan, 'Potongan paling banyak', { min: 1 }) : null;
+      const min = cek.bulat(b.min_belanja ?? 0, 'Minimal belanja');
+      const mulai = b.mulai ? cek.tanggal(b.mulai, 'Tanggal mulai') : null;
+      const sampai = b.sampai ? cek.tanggal(b.sampai, 'Tanggal berakhir') : null;
+      if (mulai && sampai && sampai < mulai) throw new Galat(400, 'Tanggal berakhir tidak boleh sebelum tanggal mulai.');
+      const nilaiKolom = [kode, jenis, nilai, maks, min, mulai, sampai, b.aktif !== false];
+      return db.transaksi(async (k) => {
+        const { rows } = id
+          ? await k.query('UPDATE promo SET kode=$1, jenis=$2, nilai=$3, maks_potongan=$4, min_belanja=$5, mulai=$6, sampai=$7, aktif=$8 WHERE id=$9 RETURNING id', [...nilaiKolom, id])
+          : await k.query('INSERT INTO promo (kode, jenis, nilai, maks_potongan, min_belanja, mulai, sampai, aktif) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id', nilaiKolom);
+        if (!rows[0]) throw new Galat(404, 'Promo tidak ditemukan.');
+        await catatJejak(k, req.admin.id, 'simpan_promo', { id: rows[0].id, kode, jenis, nilai, maks_potongan: maks, min_belanja: min, mulai, sampai, aktif: b.aktif !== false });
+        return rows[0];
+      });
+    }
+    app.post('/promo', (req) => simpanPromo(req));
+    app.put('/promo/:id', (req) => simpanPromo(req, cek.uuid(req.params.id, 'Promo')));
+
     // Inventaris
     app.get('/barang', async () => (await db.query('SELECT id, nama, satuan, stok, minimum, aktif, stok <= minimum AS menipis FROM barang ORDER BY aktif DESC, nama')).rows);
 

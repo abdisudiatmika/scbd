@@ -182,6 +182,15 @@ label { display: block; font-weight: 600; margin: 14px 0 6px; }
 .bayar { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); grid-gap: 0 24px; }
 .bayar .isian-uang { margin: 0; }
 .bayar .besar { width: 100%; margin-top: 14px; }
+.promo { margin-bottom: 10px; }
+.promo .galat:empty { display: none; }
+.baris-promo { display: flex; align-items: center; }
+.baris-promo input { flex: 1; min-width: 0; text-transform: uppercase; }
+.baris-promo input::placeholder { text-transform: none; }
+.baris-promo .tb { flex: none; margin-left: 8px; }
+.baris-promo.terpakai { background: var(--utama-muda); border-radius: var(--r); padding: 2px 2px 2px 14px; }
+.baris-promo.terpakai span { flex: 1; min-width: 0; word-break: break-word; }
+.baris-promo.terpakai b, .baris-promo.terpakai small { display: block; line-height: 1.3; }
 .kembali { min-height: 32px; margin-top: 12px; text-align: center; font-weight: 600; color: var(--redup); }
 .kembali.cukup { font-size: 22px; font-weight: 700; color: var(--utama); }
 .qris p { padding: 20px 0; }

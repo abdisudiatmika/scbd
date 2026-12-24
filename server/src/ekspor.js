@@ -8,16 +8,20 @@ const jam = (d) => (d ? new Date(d).toLocaleTimeString('id-ID', { hour: '2-digit
 
 // Kolom: [judul, jenis, bobot lebar]. Jenis: teks, rp, atau angka.
 const TERLARIS = (rows) => ({
-  judul: 'Menu terlaris', kolom: [['Menu', 'teks', 4], ['Terjual', 'angka', 1.5], ['Omzet', 'rp', 2]], baris: rows.map((m) => [m.nama, m.jumlah, m.omzet]),
+  judul: 'Menu terlaris', kolom: [['Menu', 'teks', 4], ['Terjual', 'angka', 1.5], ['Sebelum promo', 'rp', 2]], baris: rows.map((m) => [m.nama, m.jumlah, m.omzet]),
+});
+const PROMO = (rows) => ({
+  judul: 'Promo terpakai', kolom: [['Kode', 'teks', 3], ['Dipakai', 'angka', 1.5], ['Potongan', 'rp', 2], ['Omzet', 'rp', 2]], baris: rows.map((p) => [p.kode, p.jumlah, p.potongan, p.omzet]),
 });
 const RINGKASAN = (baris) => ({ judul: 'Ringkasan', kolom: [['Keterangan', 'teks', 4], ['Nilai', 'rp', 2]], baris });
 
 export const tabelHarian = (d) => ({
   judul: 'Laporan Harian', periode: tgl(d.tanggal),
   bagian: [
-    RINGKASAN([['Omzet', d.omzet], ['Tunai', d.tunai], ['QRIS', d.qris]]),
+    RINGKASAN([['Omzet', d.omzet], ['Tunai', d.tunai], ['QRIS', d.qris], ['Potongan promo', d.potongan]]),
     { judul: 'Jumlah transaksi', kolom: [['Keterangan', 'teks', 4], ['Jumlah', 'angka', 2]], baris: [['Lunas', d.jumlah], ['Dibatalkan', d.pembatalan.length]] },
     TERLARIS(d.terlaris),
+    PROMO(d.promo),
     {
       judul: 'Shift dan kas', kolom: [['Kasir', 'teks', 2], ['Buka', 'teks', 1], ['Tutup', 'teks', 1], ['Modal', 'rp', 1.6], ['Seharusnya', 'rp', 1.8], ['Di laci', 'rp', 1.8], ['Selisih', 'rp', 1.6]],
       baris: d.shift.map((s) => [s.kasir, jam(s.buka), jam(s.tutup), s.modal_awal, s.kas_seharusnya, s.uang_akhir, s.selisih]),
@@ -31,9 +35,10 @@ export const tabelHarian = (d) => ({
 export const tabelMingguan = (d) => ({
   judul: 'Laporan Mingguan', periode: `${tgl(d.mulai)} sampai ${tgl(d.akhir)}`,
   bagian: [
-    RINGKASAN([['Omzet minggu ini', d.omzet], ['Omzet minggu sebelumnya', d.minggu_lalu.omzet], ['Selisih', d.omzet - d.minggu_lalu.omzet], ['Tunai', d.tunai], ['QRIS', d.qris]]),
+    RINGKASAN([['Omzet minggu ini', d.omzet], ['Omzet minggu sebelumnya', d.minggu_lalu.omzet], ['Selisih', d.omzet - d.minggu_lalu.omzet], ['Tunai', d.tunai], ['QRIS', d.qris], ['Potongan promo', d.potongan]]),
     { judul: 'Omzet per hari', kolom: [['Hari', 'teks', 4], ['Transaksi', 'angka', 1.5], ['Omzet', 'rp', 2]], baris: d.per_hari.map((h) => [tgl(h.tanggal), h.jumlah, h.omzet]) },
     TERLARIS(d.terlaris),
+    PROMO(d.promo),
     { judul: 'Jam ramai', kolom: [['Jam', 'teks', 4], ['Transaksi', 'angka', 1.5], ['Omzet', 'rp', 2]], baris: d.per_jam.map((j) => [`${String(j.jam).padStart(2, '0')}.00 - ${String(j.jam).padStart(2, '0')}.59`, j.jumlah, j.omzet]) },
   ],
 });

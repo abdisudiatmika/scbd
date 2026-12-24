@@ -129,7 +129,7 @@ async function beranda() {
     h('div', { class: 'dua-kolom' },
       kartu('Barang hampir habis', tabel([['Barang', (b) => b.nama], ['Sisa', (b) => h('b', { class: b.stok < 0 ? 'merah' : '' }, `${angka(b.stok)} ${b.satuan}`), 'kanan'], ['Minimum', (b) => angka(b.minimum), 'kanan']], d.menipis, 'Semua stok di atas batas minimum.')),
       kartu('Shift berjalan', d.shift_berjalan.length ? d.shift_berjalan.map((s) => h('div', { class: 'shift' }, h('div', null, h('b', null, s.kasir), h('p', null, `${s.perangkat}, buka ${kapan(s.buka)}`), h('p', null, `Seharusnya di laci ${rp(s.kas_seharusnya)}`)), tombol('Tutup shift', () => tutupShift(s)))) : h('p', { class: 'kosong' }, 'Tidak ada shift yang terbuka.')),
-      kartu('Menu terlaris hari ini', tabel([['Menu', (m) => m.nama], ['Terjual', (m) => angka(m.jumlah), 'kanan'], ['Omzet', (m) => rp(m.omzet), 'kanan']], d.terlaris.slice(0, 7), 'Belum ada penjualan hari ini.')),
+      kartu('Menu terlaris hari ini', tabel([['Menu', (m) => m.nama], ['Terjual', (m) => angka(m.jumlah), 'kanan'], ['Sebelum promo', (m) => rp(m.omzet), 'kanan']], d.terlaris.slice(0, 7), 'Belum ada penjualan hari ini.')),
       kartu('Tablet kasir', tabel([['Perangkat', (p) => p.nama], ['Terakhir tersambung', (p) => kapan(p.terakhir), 'kanan']], d.perangkat, 'Belum ada tablet. Tambahkan di halaman Perangkat.')))];
 }
 function tutupShift(s) {
@@ -226,6 +226,39 @@ function ubahMenu(m, kategori, barang) {
   });
 }
 
+const STATUS_PROMO = { berlaku: ['Berlaku', 'baik'], menunggu: ['Belum mulai', ''], berakhir: ['Berakhir', 'buruk'], nonaktif: ['Nonaktif', ''] };
+const tglPendek = (s) => namaHari(s, { day: 'numeric', month: 'short', year: 'numeric' });
+const masaPromo = (p) => (p.mulai && p.sampai ? `${tglPendek(p.mulai)} sampai ${tglPendek(p.sampai)}` : p.mulai ? `Mulai ${tglPendek(p.mulai)}` : p.sampai ? `Sampai ${tglPendek(p.sampai)}` : 'Tanpa batas');
+const nilaiPromo = (p) => (p.jenis === 'rupiah' ? rp(p.nilai) : `${p.nilai}%${p.maks_potongan ? `, paling banyak ${rp(p.maks_potongan)}` : ''}`);
+async function promo() {
+  const d = await api('/promo');
+  return [h('div', { class: 'judul' }, h('h1', null, 'Kode promo'), tombol('Tambah promo', () => ubahPromo(), 'utama')),
+    kartu(null, tabel([['Kode', (p) => h('b', null, p.kode)], ['Potongan', nilaiPromo], ['Minimal belanja', (p) => (p.min_belanja ? rp(p.min_belanja) : '-'), 'kanan'], ['Masa berlaku', masaPromo],
+      ['Dipakai', (p) => `${angka(p.dipakai)} kali`, 'kanan'], ['Total potongan', (p) => rp(p.potongan), 'kanan'],
+      ['Status', (p) => h('span', { class: `cap ${STATUS_PROMO[p.status][1]}` }, STATUS_PROMO[p.status][0])],
+      ['', (p) => tombol('Ubah', () => ubahPromo(p)), 'kanan']], d, 'Belum ada kode promo. Kode yang dibuat di sini dimasukkan kasir saat pembayaran.', (p) => ubahPromo(p)))];
+}
+function ubahPromo(p) {
+  const opsional = (input) => (input.value.trim() ? bilangan(input) : null);
+  const kode = isian('Kode promo', { value: p?.kode || '', maxlength: 20, placeholder: 'Misalnya HEMAT10', autocapitalize: 'characters', autocomplete: 'off', spellcheck: 'false' }, 'Huruf dan angka tanpa spasi. Huruf besar dan kecil dianggap sama.');
+  const jenis = isian('Jenis potongan', { pilihan: [['persen', 'Persen (%)'], ['rupiah', 'Rupiah (Rp)']], value: p?.jenis || 'persen' });
+  const nilai = isian('Besar potongan', { value: p ? String(p.nilai) : '', inputmode: 'numeric' });
+  const maks = isian('Potongan paling banyak (Rp, opsional)', { value: p?.maks_potongan ? String(p.maks_potongan) : '', inputmode: 'numeric' }, 'Potongan persen dibulatkan ke bawah ke kelipatan Rp100.');
+  const min = isian('Minimal belanja (Rp, opsional)', { value: p?.min_belanja ? String(p.min_belanja) : '', inputmode: 'numeric' });
+  const mulai = isian('Mulai tanggal (opsional)', { type: 'date', value: p?.mulai || '' });
+  const sampai = isian('Sampai tanggal (opsional)', { type: 'date', value: p?.sampai || '' });
+  const aktif = centang('Promo aktif', p ? p.aktif : true);
+  const segarkan = () => { maks.el.hidden = jenis.input.value !== 'persen'; };
+  jenis.input.addEventListener('change', segarkan);
+  segarkan();
+  dialog(p ? `Ubah ${p.kode}` : 'Tambah promo', [kode.el, h('div', { class: 'dua-isian' }, jenis.el, nilai.el), maks.el, min.el, h('div', { class: 'dua-isian' }, mulai.el, sampai.el), aktif.el], { simpan: async () => {
+    const isi = { kode: kode.input.value, jenis: jenis.input.value, nilai: bilangan(nilai.input), maks_potongan: opsional(maks.input), min_belanja: opsional(min.input), mulai: mulai.input.value, sampai: sampai.input.value, aktif: aktif.input.checked };
+    await kirim(p ? `/promo/${p.id}` : '/promo', isi, p ? 'PUT' : 'POST');
+    kabar('Promo tersimpan.');
+    buka();
+  } });
+}
+
 async function inventaris() {
   const barang = await api('/barang');
   return [h('div', { class: 'judul' }, h('h1', null, 'Inventaris'), tombol('Tambah barang', () => ubahBarang(), 'utama')),
@@ -283,12 +316,14 @@ async function laporan() {
         : [tombol('Sebelumnya', pindah(-langkah)), tanggal('tanggal', 'Tanggal'), tombol('Berikutnya', pindah(langkah))]),
     { harian: isiHarian, mingguan: isiMingguan, stok: isiStok }[lap.jenis](d)];
 }
-const kolomLaris = [['Menu', (m) => m.nama], ['Terjual', (m) => angka(m.jumlah), 'kanan'], ['Omzet', (m) => rp(m.omzet), 'kanan']];
+const kolomLaris = [['Menu', (m) => m.nama], ['Terjual', (m) => angka(m.jumlah), 'kanan'], ['Sebelum promo', (m) => rp(m.omzet), 'kanan']];
+const kartuPromo = (d) => kartu('Promo terpakai', tabel([['Kode', (p) => h('b', null, p.kode)], ['Dipakai', (p) => angka(p.jumlah), 'kanan'], ['Potongan', (p) => rp(p.potongan), 'kanan'], ['Omzet', (p) => rp(p.omzet), 'kanan']], d.promo, 'Tidak ada promo yang dipakai.'));
+const ketPotongan = (d) => (d.potongan ? `Setelah potongan promo ${rp(d.potongan)}` : null);
 const selisihKas = (n) => (n === null ? '-' : n === 0 ? 'Cocok' : h('b', { class: 'merah' }, `${n < 0 ? 'Kurang' : 'Lebih'} ${rp(Math.abs(n))}`));
 const isiHarian = (d) => [h('h2', { class: 'periode' }, namaHari(d.tanggal)),
-  h('div', { class: 'deret' }, angkaBesar('Omzet', rp(d.omzet)), angkaBesar('Transaksi', angka(d.jumlah)), angkaBesar('Tunai', rp(d.tunai)), angkaBesar('QRIS', rp(d.qris))),
+  h('div', { class: 'deret' }, angkaBesar('Omzet', rp(d.omzet), ketPotongan(d)), angkaBesar('Transaksi', angka(d.jumlah)), angkaBesar('Tunai', rp(d.tunai)), angkaBesar('QRIS', rp(d.qris))),
   h('div', { class: 'dua-kolom' }, kartu('Menu terlaris', tabel(kolomLaris, d.terlaris, 'Belum ada penjualan.')),
-    kartu('Pembatalan', tabel([['Nomor', (b) => b.nomor], ['Alasan', (b) => `${b.batal_alasan}${b.sudah_dibayar ? '' : ' (belum dibayar)'}`], ['Oleh', (b) => b.oleh || '-'], ['Total', (b) => rp(b.total), 'kanan']], d.pembatalan, 'Tidak ada pembatalan.'))),
+    kartu('Pembatalan', tabel([['Nomor', (b) => b.nomor], ['Alasan', (b) => `${b.batal_alasan}${b.sudah_dibayar ? '' : ' (belum dibayar)'}`], ['Oleh', (b) => b.oleh || '-'], ['Total', (b) => rp(b.total), 'kanan']], d.pembatalan, 'Tidak ada pembatalan.')), kartuPromo(d)),
   kartu('Shift dan selisih kas', tabel([['Kasir', (s) => s.kasir], ['Buka', (s) => jamWita(s.buka)], ['Tutup', (s) => (s.tutup ? jamWita(s.tutup) : 'Berjalan')], ['Modal', (s) => rp(s.modal_awal), 'kanan'], ['Seharusnya', (s) => rp(s.kas_seharusnya), 'kanan'], ['Di laci', (s) => (s.uang_akhir === null ? '-' : rp(s.uang_akhir)), 'kanan'], ['Selisih', (s) => selisihKas(s.selisih), 'kanan'], ['Catatan', (s) => s.catatan || '-']], d.shift, 'Tidak ada shift.'))];
 function isiMingguan(d) {
   const lalu = d.minggu_lalu.omzet;
@@ -302,7 +337,7 @@ function isiMingguan(d) {
         tabel([['Hari', (x) => namaHari(x.tanggal, { weekday: 'long', day: 'numeric', month: 'short' })], ['Transaksi', (x) => angka(x.jumlah), 'kanan'], ['Omzet', (x) => rp(x.omzet), 'kanan']], d.per_hari)),
       kartu('Jam ramai', d.per_jam.length > 0 && grafik(d.per_jam, { label: (x, panjang) => (panjang ? `Pukul ${jam(x)}` : String(x.jam).padStart(2, '0')), nilai: (x) => x.jumlah, format: (x) => `${x.jumlah} transaksi`, keterangan: 'Grafik jumlah transaksi per jam, rincian ada di tabel' }),
         tabel([['Mulai pukul', jam], ['Transaksi', (x) => angka(x.jumlah), 'kanan'], ['Omzet', (x) => rp(x.omzet), 'kanan']], d.per_jam, 'Belum ada penjualan.'))),
-    kartu('Menu terlaris', tabel(kolomLaris, d.terlaris, 'Belum ada penjualan.'))];
+    h('div', { class: 'dua-kolom' }, kartu('Menu terlaris', tabel(kolomLaris, d.terlaris, 'Belum ada penjualan.')), kartuPromo(d))];
 }
 const isiStok = (d) => kartu(null, tabel([['Barang', (b) => h('b', null, b.nama)], ['Masuk', (b) => angka(b.masuk), 'kanan'], ['Terpakai', (b) => angka(b.terpakai), 'kanan'], ['Rusak', (b) => angka(b.rusak), 'kanan'], ['Opname', (b) => angka(b.penyesuaian), 'kanan'], ['Sisa sekarang', (b) => `${angka(b.stok)} ${b.satuan}`, 'kanan'], ['Belanja', (b) => rp(b.belanja), 'kanan'],
   ['Status', (b) => h('span', { class: `cap ${b.menipis ? 'buruk' : 'baik'}` }, b.menipis ? 'Hampir habis' : 'Cukup')]], d.barang, 'Belum ada barang.'));
@@ -327,6 +362,7 @@ async function rincianTx(id) {
   const dlg = dialog(t.nomor, [h('p', null, `${kapan(t.waktu)}, ${t.kasir}, ${t.perangkat} `, capStatus(t.status)),
     t.status === 'batal' && h('p', { class: 'peringatan' }, `Dibatalkan ${kapan(t.batal_pada)} oleh ${t.batal_nama || '-'}: ${t.batal_alasan}`),
     tabel([['Item', (i) => [h('b', null, i.nama), h('small', null, ' ' + [...i.pilihan, i.catatan].filter(Boolean).join(', '))]], ['Jumlah', (i) => i.jumlah, 'kanan'], ['Harga', (i) => rp(i.harga), 'kanan'], ['Subtotal', (i) => rp(i.harga * i.jumlah), 'kanan']], t.item),
+    t.potongan > 0 && h('p', null, `Subtotal ${rp(t.total + t.potongan)}, promo ${t.promo_kode} memotong ${rp(t.potongan)}`),
     h('p', { class: 'total' }, h('span', null, 'Total'), h('strong', null, rp(t.total))),
     t.cara_bayar && h('p', null, t.cara_bayar === 'tunai' ? `Tunai ${rp(t.uang_diterima)}, kembalian ${rp(t.uang_diterima - t.total)}` : 'Dibayar dengan QRIS'),
     t.status === 'lunas' && tombol('Batalkan transaksi', () => {
@@ -401,7 +437,7 @@ async function pengaturan() {
 }
 
 // ---------- Kerangka ----------
-const HALAMAN = { beranda: ['Beranda', beranda], menu: ['Menu', menu], inventaris: ['Inventaris', inventaris], laporan: ['Laporan', laporan], transaksi: ['Transaksi', transaksi], pengguna: ['Pengguna', pengguna], perangkat: ['Perangkat', perangkat], pengaturan: ['Pengaturan', pengaturan] };
+const HALAMAN = { beranda: ['Beranda', beranda], menu: ['Menu', menu], promo: ['Promo', promo], inventaris: ['Inventaris', inventaris], laporan: ['Laporan', laporan], transaksi: ['Transaksi', transaksi], pengguna: ['Pengguna', pengguna], perangkat: ['Perangkat', perangkat], pengaturan: ['Pengaturan', pengaturan] };
 const kini = () => (HALAMAN[location.hash.slice(1)] ? location.hash.slice(1) : 'beranda');
 let utama;
 let urutan = 0;

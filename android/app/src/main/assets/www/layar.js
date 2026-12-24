@@ -341,7 +341,9 @@ function uangCepat(total) {
 }
 
 function bayar() {
-  const total = inti.totalItem(data.draf.item);
+  const subtotal = inti.totalItem(data.draf.item);
+  let total = subtotal;
+  let promo = null;
   let cara = st.cara;
   st.cara = 'tunai';
   let uang = 0;
@@ -350,7 +352,7 @@ function bayar() {
     if (tb.disabled) return;
     tb.disabled = true;
     try {
-      const t = inti.simpanPesanan(st.kasir, inti.shiftAktif(), { cara, uang });
+      const t = inti.simpanPesanan(st.kasir, inti.shiftAktif(), { cara, uang, promo });
       st.panelBuka = false;
       d.close();
       gambar();
@@ -368,7 +370,7 @@ function bayar() {
     tb.textContent = cara === 'tunai' ? 'Selesaikan pembayaran' : 'Uang sudah masuk, tandai lunas';
   };
   const isian = isianUang(0, (v) => { uang = v; segarkan(); });
-  const cepat = h('div', { class: 'cepat' }, uangCepat(total).map((n) => tombol(n === total ? 'Uang pas' : rp(n), () => isian.setel(n))));
+  const cepat = h('div', { class: 'cepat' });
   const qris = h('div', { class: 'qris', hidden: true }, h('p', null, 'Minta pelanggan memindai QRIS warung, lalu periksa uang masuk di aplikasi bank atau dompet digital Anda.'));
   const tab = (v, teks) => tombol(teks, () => {
     cara = v;
@@ -378,9 +380,39 @@ function bayar() {
     segarkan();
   }, '', { 'aria-pressed': String(v === 'tunai') });
   const tabs = [tab('tunai', 'Tunai'), tab('qris', 'QRIS')];
+  const kotakPromo = h('div', { class: 'promo' });
+  const setelPromo = (p) => {
+    promo = p;
+    total = subtotal - (p ? p.potongan : 0);
+    ganti(cepat, uangCepat(total).map((n) => tombol(n === total ? 'Uang pas' : rp(n), () => isian.setel(n))));
+    ganti(kotakPromo, [p ? promoTerpakai(p, subtotal, () => setelPromo(null)) : isianPromo(subtotal, setelPromo)]);
+    if (d) d.querySelector('h2').textContent = `Bayar ${rp(total)}`;
+    segarkan();
+  };
+  let d = null;
+  setelPromo(null);
+  kotakPromo.hidden = !inti.adaPromo();
   tabs[cara === 'qris' ? 1 : 0].click();
-  const d = dialog(`Bayar ${rp(total)}`, h('div', { class: 'bayar' }, h('div', null, h('div', { class: 'opsi rata' }, tabs), cepat, qris, kembali, tb), isian.el), { kelas: 'luas' });
+  d = dialog(`Bayar ${rp(total)}`, h('div', { class: 'bayar' }, h('div', null, kotakPromo, h('div', { class: 'opsi rata' }, tabs), cepat, qris, kembali, tb), isian.el), { kelas: 'luas' });
 }
+
+function isianPromo(subtotal, pakai) {
+  const galat = h('p', { class: 'galat', role: 'alert' });
+  const coba = () => {
+    try {
+      const p = inti.cekPromo(kode.value, subtotal);
+      kode.blur(); // Menutup papan ketik tablet.
+      pakai(p);
+    } catch (e) {
+      galat.textContent = e.message;
+    }
+  };
+  const kode = h('input', { placeholder: 'Kode promo', 'aria-label': 'Kode promo', maxlength: 20, autocapitalize: 'characters', autocomplete: 'off', spellcheck: 'false', enterkeyhint: 'done',
+    oninput: () => { galat.textContent = ''; }, onkeydown: (e) => { if (e.key === 'Enter') coba(); } });
+  return h('div', null, h('div', { class: 'baris-promo' }, kode, tombol('Pakai', coba)), galat);
+}
+const promoTerpakai = (p, subtotal, lepas) => h('div', { class: 'baris-promo terpakai' },
+  h('span', null, h('b', null, `${p.kode}: hemat ${rp(p.potongan)}`), h('small', null, `Subtotal ${rp(subtotal)}`)), tombol('Lepas', lepas, 'polos'));
 
 function selesaiBayar(t) {
   const status = h('p', { class: 'status-cetak' });
@@ -396,7 +428,7 @@ function selesaiBayar(t) {
     }
   };
   const d = dialog('Pembayaran tersimpan', [
-    h('div', { class: 'hasil' }, h('p', null, t.cara_bayar === 'tunai' ? 'Kembalian' : 'Dibayar dengan QRIS'), h('strong', null, rp(t.cara_bayar === 'tunai' ? t.uang_diterima - t.total : t.total)), h('small', null, t.nomor)),
+    h('div', { class: 'hasil' }, h('p', null, t.cara_bayar === 'tunai' ? 'Kembalian' : 'Dibayar dengan QRIS'), h('strong', null, rp(t.cara_bayar === 'tunai' ? t.uang_diterima - t.total : t.total)), h('small', null, t.promo ? `${t.nomor}, promo ${t.promo.kode} ${rp(-t.promo.potongan)}` : t.nomor)),
     status, h('div', { class: 'dua' }, tombol('Cetak lagi', () => cetak(true), 'besar'), tombol('Pesanan baru', () => d.close(), 'utama besar'))], { kelas: 'sempit' });
   cetak(false);
 }

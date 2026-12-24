@@ -39,8 +39,9 @@ Jika sebelumnya memakai mode uji coba, hapus baris `ALAMAT_LOKAL` dan `KUKI_TANP
 1. **Pengaturan:** isi nama, alamat, dan jam pergantian hari.
 2. **Inventaris:** tambahkan barang yang mudah dihitung, misalnya ayam, lele, dan minuman.
 3. **Menu:** tambahkan kategori, menu, pilihan, dan barang yang berkurang per porsi.
-4. **Pengguna:** tambahkan kasir dengan PIN 6 angka.
-5. **Perangkat:** pilih **Tambah perangkat** untuk mendapatkan kode pemasangan tablet.
+4. **Promo (opsional):** buat kode potongan persen atau rupiah. Kasir memasukkannya di layar pembayaran, juga saat internet putus. Kode baru sampai ke tablet saat tablet tersambung.
+5. **Pengguna:** tambahkan kasir dengan PIN 6 angka.
+6. **Perangkat:** pilih **Tambah perangkat** untuk mendapatkan kode pemasangan tablet.
 
 Cara memasang aplikasi di tablet dan menyambungkan printer ada di [docs/apk.md](docs/apk.md).
 

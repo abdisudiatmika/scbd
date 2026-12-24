@@ -163,6 +163,33 @@ test('penjualan lewat tengah malam ikut hari usaha sebelumnya', async () => {
   await portal('PUT', '/pengaturan', atur);
 });
 
+test('promo mengurangi total, omzet, dan kas, tanpa menahan transaksi offline', async () => {
+  const hemat = { kode: 'hemat10', jenis: 'persen', nilai: 10, maks_potongan: 5000, min_belanja: 30000, sampai: '2099-12-31' };
+  const { id } = await portal('POST', '/promo', hemat);
+  await portal('POST', '/promo', { ...hemat, kode: 'HEMAT10' }, 409);
+  for (const salah of [{ nilai: 101 }, { nilai: 0 }, { kode: 'A B C' }, { mulai: '2100-01-01' }]) await portal('POST', '/promo', { ...hemat, kode: 'LAIN', ...salah }, 400);
+  await portal('POST', '/promo', { kode: 'LAMA', jenis: 'rupiah', nilai: 1000, sampai: '2020-01-01' });
+  assert.deepEqual((await tablet('GET', '/katalog')).promo, [{ id, kode: 'HEMAT10', jenis: 'persen', nilai: 10, maks_potongan: 5000, min_belanja: 30000, mulai: null, sampai: '2099-12-31' }]);
+
+  const awal = await portal('GET', '/laporan/harian');
+  const s = buatShift();
+  const t = buatTx(s, { uang_diterima: 36000, promo: { id, kode: 'HEMAT10', potongan: 4000 } });
+  const lebih = buatTx(s, { promo: { id, kode: 'HEMAT10', potongan: 40001 } });
+  await portal('PUT', `/promo/${id}`, { ...hemat, aktif: false }); // dinonaktifkan saat tablet offline
+  const h = await tablet('POST', '/sinkron', { shift: [s], transaksi: [t, lebih] });
+  assert.deepEqual([h.transaksi[t.id].ok, h.transaksi[lebih.id].ok], [true, false]);
+  assert.equal((await tablet('GET', '/katalog')).promo.length, 0);
+
+  const d = await portal('GET', `/transaksi/${t.id}`);
+  assert.deepEqual([d.total, d.potongan, d.promo_kode], [36000, 4000, 'HEMAT10']);
+  const lap = await portal('GET', '/laporan/harian');
+  assert.deepEqual([lap.omzet - awal.omzet, lap.potongan, lap.promo], [36000, 4000, [{ kode: 'HEMAT10', jumlah: 1, potongan: 4000, omzet: 36000 }]]);
+  assert.equal(lap.terlaris.reduce((n, m) => n + m.omzet, 0), lap.omzet + lap.potongan);
+  assert.equal((await db.query('SELECT kas_seharusnya AS k FROM shift_kas WHERE id = $1', [s.id])).rows[0].k, 136000);
+  const p = (await portal('GET', '/promo')).find((x) => x.id === id);
+  assert.deepEqual([p.status, p.dipakai, p.potongan], ['nonaktif', 1, 4000]);
+});
+
 test('laporan bisa diunduh sebagai PDF dan Excel', async () => {
   for (const jenis of ['harian', 'mingguan', 'stok']) {
     assert.equal((await portal('GET', `/laporan/${jenis}?format=pdf`)).rawPayload.subarray(0, 4).toString(), '%PDF');

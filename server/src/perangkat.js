@@ -49,16 +49,19 @@ export default async function rutePerangkat(app, { db }) {
     }
 
     app.get('/katalog', async (req) => {
-      const [atur, kategori, menu, pengguna] = await Promise.all([
+      const [atur, kategori, menu, pengguna, promo] = await Promise.all([
         db.query('SELECT nama_warung, alamat, telepon, catatan_struk, jam_ganti_hari FROM pengaturan'),
         db.query('SELECT id, nama FROM kategori ORDER BY urutan, nama'),
         db.query(`SELECT id, nama, kategori_id, harga, pilihan, tersedia, foto_versi, foto IS NOT NULL AS ada_foto
                   FROM menu WHERE aktif ORDER BY nama`),
         db.query('SELECT id, nama, peran, pin_versi FROM pengguna WHERE aktif AND pin_hash IS NOT NULL ORDER BY nama'),
+        // Promo yang belum mulai ikut dikirim, supaya tetap bisa dipakai kalau tablet sedang offline saat promonya mulai.
+        db.query(`SELECT id, kode, jenis, nilai, maks_potongan, min_belanja, mulai, sampai FROM promo
+                  WHERE aktif AND (sampai IS NULL OR sampai >= hari_usaha(now())) ORDER BY kode`),
       ]);
       return {
         waktu: new Date(), perangkat: req.perangkat, pengaturan: atur.rows[0],
-        kategori: kategori.rows, menu: menu.rows, pengguna: pengguna.rows,
+        kategori: kategori.rows, menu: menu.rows, pengguna: pengguna.rows, promo: promo.rows,
       };
     });
 

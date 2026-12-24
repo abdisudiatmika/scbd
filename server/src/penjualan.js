@@ -12,6 +12,17 @@ function bacaItem(daftar) {
   }));
 }
 
+/**
+ * Potongan dari tablet diterima apa adanya selama tidak melebihi belanja. Pelanggan sudah membayar,
+ * jadi promo yang berubah atau berakhir saat tablet offline tidak boleh membuat transaksinya ditolak.
+ */
+function bacaPromo(p, subtotal) {
+  if (!p) return { id: null, kode: null, potongan: 0 };
+  const potongan = cek.bulat(p.potongan, 'Potongan promo');
+  if (potongan > subtotal) throw new Galat(400, 'Potongan promo melebihi total belanja.');
+  return { id: cek.uuid(p.id, 'Promo'), kode: cek.teks(p.kode, 'Kode promo', { maks: 20 }), potongan };
+}
+
 async function kurangiStok(k, transaksiId, penggunaId, waktu) {
   await k.query(
     `WITH pakai AS (
@@ -74,7 +85,9 @@ export async function simpanTransaksi(k, perangkatId, t) {
   if (lama && (lama.status !== 'tersimpan' || lama.versi >= versi)) return;
 
   const item = bacaItem(t.item);
-  const total = item.reduce((n, i) => n + i.harga * i.jumlah, 0);
+  const subtotal = item.reduce((n, i) => n + i.harga * i.jumlah, 0);
+  const promo = bacaPromo(status === 'lunas' ? t.promo : null, subtotal);
+  const total = subtotal - promo.potongan;
   const waktu = cek.waktu(t.waktu, 'Waktu');
   const kasirId = cek.uuid(t.kasir_id, 'Kasir');
   let cara = null;
@@ -95,14 +108,16 @@ export async function simpanTransaksi(k, perangkatId, t) {
     id, cek.teks(t.nomor, 'Nomor', { maks: 30 }), versi, perangkatId, kasirId, cek.uuid(t.shift_id, 'Shift'),
     cek.pilih(t.jenis, ['makan', 'bungkus'], 'Jenis pesanan'), cek.teks(t.meja, 'Meja', { maks: 20, kosong: true }),
     status, total, cara, diterima, waktu, dibayar, batal, alasan,
+    promo.id, promo.kode, promo.potongan,
   ];
   await k.query(
     `INSERT INTO transaksi (id, nomor, versi, perangkat_id, kasir_id, shift_id, jenis, meja, status, total,
-       cara_bayar, uang_diterima, waktu, dibayar_pada, batal_pada, batal_alasan, batal_oleh, hari_usaha)
-     VALUES ($1,$2,$3,$4,$5::uuid,$6,$7,$8,$9::text,$10,$11,$12,$13::timestamptz,$14::timestamptz,$15,$16,
+       cara_bayar, uang_diterima, waktu, dibayar_pada, batal_pada, batal_alasan, promo_id, promo_kode, potongan, batal_oleh, hari_usaha)
+     VALUES ($1,$2,$3,$4,$5::uuid,$6,$7,$8,$9::text,$10,$11,$12,$13::timestamptz,$14::timestamptz,$15,$16,$17,$18,$19,
        CASE WHEN $9::text = 'batal' THEN $5::uuid END, hari_usaha(coalesce($14::timestamptz, $13::timestamptz)))
      ON CONFLICT (id) DO UPDATE SET versi=$3, perangkat_id=$4, kasir_id=$5, shift_id=$6, jenis=$7, meja=$8, status=$9, total=$10,
        cara_bayar=$11, uang_diterima=$12, dibayar_pada=$14, batal_pada=$15, batal_alasan=$16,
+       promo_id=$17, promo_kode=$18, potongan=$19,
        batal_oleh=excluded.batal_oleh, hari_usaha=excluded.hari_usaha`,
     nilai,
   );
