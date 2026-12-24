@@ -54,7 +54,7 @@ export function keXlsx(warung, isi) {
       [{ value: `${warung.nama_warung} - ${isi.judul}`, fontWeight: 'bold', fontSize: 13 }],
       [{ value: isi.periode }],
       [],
-      b.kolom.map(([nama, jenis]) => ({ value: nama, fontWeight: 'bold', backgroundColor: '#DDEEDD', align: jenis === 'teks' ? 'left' : 'right' })),
+      b.kolom.map(([nama, jenis]) => ({ value: nama, fontWeight: 'bold', backgroundColor: '#fbe6d3', align: jenis === 'teks' ? 'left' : 'right' })),
       ...b.baris.map((r) => r.map((v, i) => {
         if (v === null || v === undefined) return null;
         const jenis = b.kolom[i][1];
@@ -73,9 +73,9 @@ export function kePdf(warung, isi) {
     const kiri = 40;
     const lebar = doc.page.width - 80;
     const bawah = doc.page.height - 60;
-    doc.font('Helvetica-Bold').fontSize(17).fillColor('#1B5E20').text(warung.nama_warung);
-    if (warung.alamat) doc.font('Helvetica').fontSize(9).fillColor('#5B6B61').text(warung.alamat);
-    doc.moveDown(0.6).font('Helvetica-Bold').fontSize(13).fillColor('#17241C').text(isi.judul);
+    doc.font('Helvetica-Bold').fontSize(17).fillColor('#5a3117').text(warung.nama_warung);
+    if (warung.alamat) doc.font('Helvetica').fontSize(9).fillColor('#6f5a4c').text(warung.alamat);
+    doc.moveDown(0.6).font('Helvetica-Bold').fontSize(13).fillColor('#2b1a10').text(isi.judul);
     doc.font('Helvetica').fontSize(10).text(isi.periode);
 
     for (const b of isi.bagian) {
@@ -93,29 +93,29 @@ export function kePdf(warung, isi) {
           if (!tebal) baris(b.kolom.map((k) => k[0]), true);
         }
         const y = doc.y;
-        if (tebal) doc.rect(kiri, y, lebar, tinggi).fill('#DDEEDD');
-        doc.font(tebal ? 'Helvetica-Bold' : 'Helvetica').fillColor('#17241C');
+        if (tebal) doc.rect(kiri, y, lebar, tinggi).fill('#fbe6d3');
+        doc.font(tebal ? 'Helvetica-Bold' : 'Helvetica').fillColor('#2b1a10');
         let x = kiri;
         teks.forEach((t, i) => {
           doc.text(t, x + 4, y + 4, { width: w[i] - 8, align: b.kolom[i][1] === 'teks' ? 'left' : 'right' });
           x += w[i];
         });
-        doc.moveTo(kiri, y + tinggi).lineTo(kiri + lebar, y + tinggi).lineWidth(0.5).strokeColor('#D5DED7').stroke();
+        doc.moveTo(kiri, y + tinggi).lineTo(kiri + lebar, y + tinggi).lineWidth(0.5).strokeColor('#e8dcd1').stroke();
         doc.x = kiri;
         doc.y = y + tinggi;
       };
       if (doc.y + 70 > bawah) doc.addPage();
-      doc.moveDown(1.2).font('Helvetica-Bold').fontSize(11).fillColor('#1B5E20').text(b.judul, kiri);
+      doc.moveDown(1.2).font('Helvetica-Bold').fontSize(11).fillColor('#5a3117').text(b.judul, kiri);
       doc.moveDown(0.3);
       baris(b.kolom.map((k) => k[0]), true);
       if (b.baris.length) b.baris.forEach((r) => baris(r, false));
-      else doc.moveDown(0.4).font('Helvetica').fontSize(9).fillColor('#5B6B61').text('Tidak ada data.', kiri + 4);
+      else doc.moveDown(0.4).font('Helvetica').fontSize(9).fillColor('#6f5a4c').text('Tidak ada data.', kiri + 4);
     }
     const hal = doc.bufferedPageRange();
     for (let i = 0; i < hal.count; i++) {
       doc.switchToPage(i);
       doc.page.margins.bottom = 0;
-      doc.font('Helvetica').fontSize(8).fillColor('#5B6B61').text(`Halaman ${i + 1} dari ${hal.count}`, kiri, doc.page.height - 36, { width: lebar, align: 'right', lineBreak: false });
+      doc.font('Helvetica').fontSize(8).fillColor('#6f5a4c').text(`Halaman ${i + 1} dari ${hal.count}`, kiri, doc.page.height - 36, { width: lebar, align: 'right', lineBreak: false });
     }
     doc.end();
   });

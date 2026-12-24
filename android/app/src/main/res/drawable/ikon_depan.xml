@@ -2,7 +2,7 @@
 <!-- Cobek berisi sambal dengan ulekan. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#CFE3B4" android:pathData="M66,28 L74,33 L60,56 L52,51 Z" />
-    <path android:fillColor="#D8452B" android:pathData="M32,54 C36,46 72,46 76,54 Z" />
-    <path android:fillColor="#FFFFFF" android:pathData="M27,54 L81,54 C81,68 71,78 54,78 C37,78 27,68 27,54 Z" />
+    <path android:fillColor="#f9d9b0" android:pathData="M66,28 L74,33 L60,56 L52,51 Z" />
+    <path android:fillColor="#f07c1e" android:pathData="M32,54 C36,46 72,46 76,54 Z" />
+    <path android:fillColor="#ffffff" android:pathData="M27,54 L81,54 C81,68 71,78 54,78 C37,78 27,68 27,54 Z" />
 </vector>

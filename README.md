@@ -24,14 +24,13 @@ Yang diperlukan: Linux dengan [Docker Engine](https://docs.docker.com/engine/ins
 
 3. Jalankan `./pasang.sh`, lalu tempel token tadi. Skrip ini menyalakan server dan membuat akun admin pertama. Kalau token dikosongkan, server berjalan dalam mode uji coba lewat jaringan lokal.
 
-4. Kembali ke tunnel di Cloudflare, lalu pilih **Routes > Add route > Published application** dan tambahkan dua alamat berikut:
+4. Kembali ke tunnel di Cloudflare, lalu pilih **Routes > Add route > Published application** dan tambahkan alamat berikut. Portal dan tablet memakai alamat yang sama:
 
    | Hostname | Service URL |
    |---|---|
-   | `kasir.sadadewa.com` | `http://app:3000` |
-   | `admin.sadadewa.com` | `http://app:3000` |
+   | `scbd.sadadewa.com` | `http://app:3000` |
 
-5. Buka `https://admin.sadadewa.com`, lalu masuk dengan akun admin.
+5. Buka `https://scbd.sadadewa.com`, lalu masuk dengan akun admin.
 
 Jika sebelumnya memakai mode uji coba, hapus baris `ALAMAT_LOKAL` dan `KUKI_TANPA_HTTPS` dari `.env`, isi `TUNNEL_TOKEN`, tambahkan `COMPOSE_PROFILES=tunnel`, lalu jalankan `./pasang.sh` lagi.
 

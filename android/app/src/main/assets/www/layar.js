@@ -105,7 +105,7 @@ const pratinjau = (t) => h('div', { class: 'struk' }, strukDari(t).map((b) => h(
 
 // ---------- Pemasangan dan login ----------
 function layarPasang() {
-  const alamat = h('input', { id: 'alamat', value: data.perangkat ? data.perangkat.server : 'https://kasir.sadadewa.com', autocapitalize: 'none', autocomplete: 'off', spellcheck: 'false', inputmode: 'url' });
+  const alamat = h('input', { id: 'alamat', value: data.perangkat ? data.perangkat.server : 'https://scbd.sadadewa.com', autocapitalize: 'none', autocomplete: 'off', spellcheck: 'false', inputmode: 'url' });
   const kode = h('input', { id: 'kode', class: 'kode', placeholder: 'ABCD-1234', autocapitalize: 'characters', autocomplete: 'off', spellcheck: 'false', maxlength: 12 });
   const belum = inti.belumTerkirim().length;
   return h('main', { class: 'depan' }, h('section', { class: 'kartu-depan' },

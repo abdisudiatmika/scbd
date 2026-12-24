@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="daun">#2E7D32</color>
+    <color name="coklat">#4a2a17</color>
+    <color name="oranye">#c2500a</color>
     <style name="Tema" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:colorPrimary">@color/daun</item>
-        <item name="android:colorAccent">@color/daun</item>
-        <item name="android:statusBarColor">@color/daun</item>
-        <item name="android:navigationBarColor">@color/daun</item>
-        <item name="android:windowBackground">@color/daun</item>
+        <item name="android:colorPrimary">@color/coklat</item>
+        <item name="android:colorAccent">@color/oranye</item>
+        <item name="android:statusBarColor">@color/coklat</item>
+        <item name="android:navigationBarColor">@color/coklat</item>
+        <item name="android:windowBackground">@color/coklat</item>
     </style>
 </resources>

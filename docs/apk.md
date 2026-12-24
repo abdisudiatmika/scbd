@@ -3,7 +3,7 @@
 ## Memasang di tablet
 
 1. Taruh `kasir-lalapan.apk` di folder `unduh/` pada mini PC.
-2. Di tablet, buka `https://kasir.sadadewa.com/unduh/kasir-lalapan.apk`, lalu pasang.
+2. Di tablet, buka `https://scbd.sadadewa.com/unduh/kasir-lalapan.apk`, lalu pasang.
 3. Buka aplikasinya. Isi alamat server dan kode dari halaman **Perangkat** di portal.
 
 ### Kalau pemasangan diblokir

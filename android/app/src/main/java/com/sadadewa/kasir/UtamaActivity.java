@@ -52,7 +52,7 @@ public final class UtamaActivity extends Activity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         simpanan = new Simpanan(this);
         web = new WebView(this);
-        web.setBackgroundColor(getColor(R.color.daun));
+        web.setBackgroundColor(getColor(R.color.coklat));
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setTextZoom(100);

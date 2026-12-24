@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@color/daun" />
+    <background android:drawable="@color/coklat" />
     <foreground android:drawable="@drawable/ikon_depan" />
 </adaptive-icon>
