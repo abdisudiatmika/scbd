@@ -34,7 +34,7 @@ export async function buatAplikasi({ db, kukiAman = true, log = true, dirUnduh =
   app.setErrorHandler((e, req, res) => {
     let status = e.statusCode || 500;
     let pesan = e.message;
-    if (e.code === '23505') [status, pesan] = [409, 'Nama itu sudah dipakai.'];
+    if (e.code === '23505') [status, pesan] = [409, e.constraint === 'promo_kode_unik' ? 'Kode promo itu sudah ada.' : 'Nama itu sudah dipakai.'];
     else if (e.code === '23503') [status, pesan] = [400, 'Data yang dirujuk tidak ditemukan.'];
     else if (status >= 500) {
       req.log.error(e);

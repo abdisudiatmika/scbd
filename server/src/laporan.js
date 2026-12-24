@@ -5,9 +5,15 @@ const RINGKAS = `SELECT
   coalesce(sum(total) FILTER (WHERE status = 'lunas'), 0)::int AS omzet,
   count(*) FILTER (WHERE status = 'lunas')::int AS jumlah,
   coalesce(sum(total) FILTER (WHERE status = 'lunas' AND cara_bayar = 'tunai'), 0)::int AS tunai,
-  coalesce(sum(total) FILTER (WHERE status = 'lunas' AND cara_bayar = 'qris'), 0)::int AS qris
+  coalesce(sum(total) FILTER (WHERE status = 'lunas' AND cara_bayar = 'qris'), 0)::int AS qris,
+  coalesce(sum(potongan) FILTER (WHERE status = 'lunas'), 0)::int AS potongan
   FROM transaksi WHERE hari_usaha BETWEEN $1 AND $2`;
 
+const PROMO = `SELECT p.kode, count(*)::int AS jumlah, sum(t.potongan)::int AS potongan, sum(t.total)::int AS omzet
+  FROM transaksi t JOIN promo p ON p.id = t.promo_id
+  WHERE t.status = 'lunas' AND t.hari_usaha BETWEEN $1 AND $2 GROUP BY p.id ORDER BY jumlah DESC, p.kode`;
+
+// Penjualan per menu dihitung dari harga menu, sebelum potongan promo.
 const TERLARIS = `SELECT i.nama, sum(i.jumlah)::int AS jumlah, sum(i.jumlah * i.harga)::int AS omzet
   FROM transaksi_item i JOIN transaksi t ON t.id = i.transaksi_id
   WHERE t.status = 'lunas' AND t.hari_usaha BETWEEN $1 AND $2
@@ -16,7 +22,7 @@ const TERLARIS = `SELECT i.nama, sum(i.jumlah)::int AS jumlah, sum(i.jumlah * i.
 export const hariIni = async (db) => (await db.query('SELECT hari_usaha(now()) AS h')).rows[0].h;
 
 export async function laporanHarian(db, tanggal) {
-  const [r, laris, batal, shift] = await Promise.all([
+  const [r, laris, batal, shift, promo] = await Promise.all([
     db.query(RINGKAS, [tanggal, tanggal]),
     db.query(TERLARIS, [tanggal, tanggal]),
     db.query(
@@ -26,14 +32,15 @@ export async function laporanHarian(db, tanggal) {
     db.query(
       `SELECT s.id, p.nama AS kasir, s.buka, s.tutup, s.modal_awal, s.tunai, s.qris, s.kas_seharusnya, s.uang_akhir, s.selisih, s.catatan
        FROM shift_kas s JOIN pengguna p ON p.id = s.kasir_id WHERE s.hari_usaha = $1 ORDER BY s.buka`, [tanggal]),
+    db.query(PROMO, [tanggal, tanggal]),
   ]);
-  return { tanggal, ...r.rows[0], terlaris: laris.rows, pembatalan: batal.rows, shift: shift.rows };
+  return { tanggal, ...r.rows[0], terlaris: laris.rows, pembatalan: batal.rows, shift: shift.rows, promo: promo.rows };
 }
 
 export async function laporanMingguan(db, tanggal) {
   const mulai = seninDari(tanggal);
   const akhir = geser(mulai, 6);
-  const [r, lalu, hari, laris, jam] = await Promise.all([
+  const [r, lalu, hari, laris, jam, promo] = await Promise.all([
     db.query(RINGKAS, [mulai, akhir]),
     db.query(RINGKAS, [geser(mulai, -7), geser(mulai, -1)]),
     db.query(
@@ -44,8 +51,9 @@ export async function laporanMingguan(db, tanggal) {
     db.query(
       `SELECT extract(hour FROM waktu AT TIME ZONE 'Asia/Makassar')::int AS jam, count(*)::int AS jumlah, sum(total)::int AS omzet
        FROM transaksi WHERE status = 'lunas' AND hari_usaha BETWEEN $1 AND $2 GROUP BY 1 ORDER BY 1`, [mulai, akhir]),
+    db.query(PROMO, [mulai, akhir]),
   ]);
-  return { mulai, akhir, ...r.rows[0], minggu_lalu: lalu.rows[0], per_hari: hari.rows, terlaris: laris.rows, per_jam: jam.rows };
+  return { mulai, akhir, ...r.rows[0], minggu_lalu: lalu.rows[0], per_hari: hari.rows, terlaris: laris.rows, per_jam: jam.rows, promo: promo.rows };
 }
 
 export async function laporanStok(db, dari, sampai) {

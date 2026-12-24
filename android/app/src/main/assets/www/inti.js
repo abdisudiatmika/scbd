@@ -1,5 +1,6 @@
 // Aturan kasir, penyimpanan, dan sinkronisasi. Tidak menyentuh tampilan.
 import { hariUsaha, uuid } from './alat.js';
+import { pakaiPromo } from './promo.js';
 import { simpanan } from './simpanan.js';
 
 export const data = {
@@ -167,7 +168,11 @@ function simpanTransaksi(t) {
   data.transaksi.set(t.id, t);
 }
 
-/** Menyimpan draf sebagai pesanan. bayar: null untuk disimpan dulu, atau { cara, uang }. */
+/** Server versi lama belum mengirim daftar promo. */
+export const adaPromo = () => (data.katalog.promo || []).length > 0;
+export const cekPromo = (kode, subtotal) => pakaiPromo(data.katalog.promo || [], kode, subtotal, kini(), data.katalog.pengaturan.jam_ganti_hari);
+
+/** Menyimpan draf sebagai pesanan. bayar: null untuk disimpan dulu, atau { cara, uang, promo }. */
 export function simpanPesanan(kasir, shift, bayar) {
   const d = data.draf;
   const lama = d.tx_id ? data.transaksi.get(d.tx_id) : null;
@@ -178,6 +183,7 @@ export function simpanPesanan(kasir, shift, bayar) {
     status: bayar ? 'lunas' : 'tersimpan', total: totalItem(d.item), item: d.item,
     waktu: lama ? lama.waktu : waktu, kirim: false,
   };
+  if (bayar && bayar.promo) Object.assign(t, { promo: bayar.promo, total: t.total - bayar.promo.potongan });
   if (bayar) Object.assign(t, { cara_bayar: bayar.cara, uang_diterima: bayar.cara === 'tunai' ? bayar.uang : t.total, dibayar_pada: waktu });
   simpanTransaksi(t);
   data.draf = drafKosong();

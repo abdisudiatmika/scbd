@@ -53,6 +53,7 @@ export function susunStruk(t, atur, namaKasir, ulang) {
     biasa(...kiriKanan(`${i.jumlah} x ${rp(i.harga)}`, rp(i.harga * i.jumlah), LEBAR - 2).map((s) => '  ' + s));
   }
   garis();
+  if (t.promo) biasa(...kiriKanan('Subtotal', rp(t.total + t.promo.potongan)), ...kiriKanan(`Promo ${t.promo.kode}`, rp(-t.promo.potongan)));
   isi.push({ teks: kiriKanan('TOTAL', rp(t.total))[0], gaya: 'tebal' });
   if (t.cara_bayar === 'tunai') {
     biasa(...kiriKanan('Tunai', rp(t.uang_diterima)), ...kiriKanan('Kembalian', rp(t.uang_diterima - t.total)));
