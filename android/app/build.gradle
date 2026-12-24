@@ -1,0 +1,37 @@
+plugins { id 'com.android.application' }
+
+// Kunci tanda tangan tidak ikut ke Git. Lihat docs/apk.md.
+def kunci = new Properties()
+def berkasKunci = rootProject.file('kunci.properties')
+if (berkasKunci.exists()) berkasKunci.withInputStream { kunci.load(it) }
+
+android {
+    namespace 'com.sadadewa.kasir'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'com.sadadewa.kasir'
+        minSdk 26
+        targetSdk 36
+        versionCode 1
+        versionName '1.0.0'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    if (berkasKunci.exists()) {
+        signingConfigs {
+            rilis {
+                storeFile rootProject.file(kunci['berkas'])
+                storePassword kunci['sandi']
+                keyAlias kunci['alias']
+                keyPassword kunci['sandi']
+            }
+        }
+    }
+    buildTypes {
+        release {
+            if (berkasKunci.exists()) signingConfig signingConfigs.rilis
+        }
+    }
+}

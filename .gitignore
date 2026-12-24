@@ -1,0 +1,12 @@
+node_modules/
+.env
+cadangan/
+unduh/*.apk
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+# Kunci tanda tangan APK, jangan pernah masuk Git
+android/kunci.properties
+*.jks
+*.keystore

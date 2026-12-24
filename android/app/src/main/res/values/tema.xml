@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="daun">#1D5636</color>
+    <style name="Tema" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:colorPrimary">@color/daun</item>
+        <item name="android:colorAccent">@color/daun</item>
+        <item name="android:statusBarColor">@color/daun</item>
+        <item name="android:navigationBarColor">@color/daun</item>
+        <item name="android:windowBackground">@color/daun</item>
+    </style>
+</resources>

@@ -1,0 +1,68 @@
+name: kasir-lalapan
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: kasir
+      POSTGRES_PASSWORD: ${DB_SANDI:?Jalankan ./pasang.sh dulu}
+      POSTGRES_DB: kasir
+    volumes:
+      - data_db:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U kasir -d kasir]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: ./server
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgres://kasir:${DB_SANDI}@db:5432/kasir
+      KUKI_TANPA_HTTPS: ${KUKI_TANPA_HTTPS:-0}
+    volumes:
+      - ./unduh:/unduh:ro
+    # Bawaan: hanya bisa dibuka dari mini PC. Tablet dan laptop masuk lewat Cloudflare.
+    ports:
+      - "${ALAMAT_LOKAL:-127.0.0.1}:${PORT_LOKAL:-3000}:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, wget, -qO-, http://127.0.0.1:3000/api/sehat]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+    depends_on:
+      - app
+    profiles: [tunnel]
+
+  cadangan:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      PGHOST: db
+      PGUSER: kasir
+      PGPASSWORD: ${DB_SANDI}
+      PGDATABASE: kasir
+      TZ: Asia/Makassar
+    volumes:
+      - ./cadangan:/cadangan
+      - ./skrip/cadangkan.sh:/cadangkan.sh:ro
+    entrypoint: [sh, /cadangkan.sh, terus]
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  data_db:
